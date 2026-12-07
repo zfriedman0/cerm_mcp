@@ -13,3 +13,8 @@ CERM_CLIENT_SECRET = os.environ["CERM_CLIENT_SECRET"]
 
 CERM_USERNAME = os.environ["CERM_USERNAME"]
 CERM_PASSWORD = os.environ["CERM_PASSWORD"]
+
+CERM_DB_SERVER = os.environ["CERM_DB_SERVER"]
+CERM_DB_NAME = os.environ["CERM_DB_NAME"]
+CERM_DB_UID = os.environ["CERM_DB_UID"]
+CERM_DB_PWD = os.environ["CERM_DB_PWD"]
