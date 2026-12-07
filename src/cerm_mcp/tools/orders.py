@@ -1,5 +1,8 @@
+import base64
+
 from fastmcp import FastMCP
 from ..cerm_client import CermClient
+from mcp.types import EmbeddedResource, BlobResourceContents
 
 
 def register_order_tools(mcp: FastMCP, cerm_client: CermClient):
@@ -28,4 +31,28 @@ def register_order_tools(mcp: FastMCP, cerm_client: CermClient):
         Returns:
             dict: The customer's sales orders and relevant details.
         """
-        return await cerm_client.request("GET", f"https://nsl-api.cerm.be/sales-orders-api/v1/customers/{customer_id}/sales-orders")
+        return await cerm_client.request("GET", f"https://nsl-api.cerm.be/sales-order-api/v1/customers/{customer_id}/sales-orders")
+
+    @mcp.tool
+    async def get_order_note(order_id: str) -> EmbeddedResource:
+        """
+        Retrieve an order note PDF for a sales order.
+
+        Args:
+            order_id (str): The ID of the sales order.
+
+        Returns:
+            EmbeddedResource: The order note PDF as a base64-encoded blob resource.
+        """
+        pdf_bytes = await cerm_client.request_bytes(
+            "GET",
+            f"https://nsl-api.cerm.be/sales-order-api/v1/sales-orders/{order_id}/order-note/pdf",
+        )
+        return EmbeddedResource(
+            type="resource",
+            resource=BlobResourceContents(
+                uri=f"cerm://sales-orders/{order_id}/order-note.pdf",
+                mimeType="application/pdf",
+                blob=base64.b64encode(pdf_bytes).decode("ascii"),
+            ),
+        )

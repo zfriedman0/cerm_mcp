@@ -28,21 +28,21 @@ class CermClient:
         response.raise_for_status()
         token_data = response.json()
         self.access_token = token_data["access_token"]
-        self.access_token_expires_at = time.time() + token_data["expires_in"]
+        self.access_token_expires_at = time.monotonic() + token_data["expires_in"]
 
-    async def request(self, method: str, endpoint: str, **kwargs):
+    async def _request(self, method: str, endpoint: str, accept: str = "application/json", **kwargs):
         if (
             not self.access_token
             or time.monotonic() >= self.access_token_expires_at
         ):
             await self.authenticate()
-        
+
         response = await self.http.request(
             method,
             endpoint,
             headers={
                 "Authorization": f"Bearer {self.access_token}",
-                "Accept": "application/json"
+                "Accept": accept
             },
             **kwargs,
         )
@@ -54,13 +54,21 @@ class CermClient:
                 endpoint,
                 headers={
                     "Authorization": f"Bearer {self.access_token}",
-                    "Accept": "application/json"
+                    "Accept": accept
                 },
                 **kwargs,
             )
 
         response.raise_for_status()
+        return response
+
+    async def request(self, method: str, endpoint: str, **kwargs):
+        response = await self._request(method, endpoint, **kwargs)
         return response.json()
+
+    async def request_bytes(self, method: str, endpoint: str, accept: str = "application/pdf", **kwargs):
+        response = await self._request(method, endpoint, accept=accept, **kwargs)
+        return response.content
 
     async def close(self):
         await self.http.aclose()
