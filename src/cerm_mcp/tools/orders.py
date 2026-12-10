@@ -3,7 +3,7 @@ import base64
 from fastmcp import FastMCP
 from ..cerm_client import CermClient
 from ..db_client import CermDbClient
-from mcp.types import EmbeddedResource, BlobResourceContents
+from mcp.types import EmbeddedResource, BlobResourceContents, ImageContent
 
 
 def register_order_tools(mcp: FastMCP, cerm_client: CermClient, db_client: CermDbClient):
@@ -49,6 +49,9 @@ def register_order_tools(mcp: FastMCP, cerm_client: CermClient, db_client: CermD
         Returns:
             EmbeddedResource: The order note PDF as a base64-encoded blob resource.
         """
+        if len(order_id) == 6:
+            order_id = await db_client.resolve_order_id(order_id)
+            
         pdf_bytes = await cerm_client.request_bytes(
             "GET",
             f"https://nsl-api.cerm.be/sales-order-api/v1/sales-orders/{order_id}/order-note/pdf",
@@ -60,4 +63,31 @@ def register_order_tools(mcp: FastMCP, cerm_client: CermClient, db_client: CermD
                 mimeType="application/pdf",
                 blob=base64.b64encode(pdf_bytes).decode("ascii"),
             ),
+        )
+
+    @mcp.tool
+    async def get_delivery_note(order_id: str) -> EmbeddedResource:
+        """
+        Retrive the delivery note PDF for a sales order.
+
+        Args:
+            order_id (str): The sales order's 6-digit CERM ID.
+
+        Returns:
+            EmbeddedResource: The delivery note PDF as a base64-encoded blob resource.
+        """
+        if len(order_id) == 6:
+            order_id = await db_client.resolve_order_id(order_id)
+
+        pdf_bytes = await cerm_client.request_bytes(
+            "GET",
+            f"https://nsl-api.cerm.be/sales-order-api/v1/sales-orders/{order_id}/delivery-note/pdf",
+        )
+        return EmbeddedResource(
+            type="resource",
+            resource=BlobResourceContents(
+                uri=f"cerm://sales-orders/{order_id }/delivery-note.pdf",
+                mimeType="application/pdf",
+                blob=base64.b64encode(pdf_bytes).decode("ascii"),
+            )
         )
